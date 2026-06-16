@@ -1,0 +1,321 @@
+@import './variables.scss';
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  font-family: $font-normal;
+  background-color: $bg-color;
+  color: $text-color;
+  line-height: 1.6;
+}
+
+// 艺术字体类
+.art-text {
+  font-family: $font-art;
+}
+
+// 链接样式
+a {
+  color: $primary-color;
+  text-decoration: none;
+  transition: color 0.3s;
+  
+  &:hover {
+    color: $text-dark;
+  }
+}
+
+// 滚动条美化
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: $bg-light;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: $border-color;
+  border-radius: 4px;
+  
+  &:hover {
+    background: $text-light;
+  }
+}
+
+// Element Plus 主题覆盖
+.el-button--primary {
+  --el-button-bg-color: #{$primary-color} !important;
+  --el-button-border-color: #{$primary-color} !important;
+  --el-button-hover-bg-color: #{$text-dark} !important;
+  --el-button-hover-border-color: #{$text-dark} !important;
+  --el-button-active-bg-color: #{$text-dark} !important;
+  --el-button-active-border-color: #{$text-dark} !important;
+  background-color: $primary-color !important;
+  border-color: $primary-color !important;
+  
+  &:hover, &:focus {
+    background-color: $text-dark !important;
+    border-color: $text-dark !important;
+  }
+}
+
+// 默认按钮样式（去掉白色背景）
+.el-button--default {
+  --el-button-bg-color: #{$bg-color};
+  --el-button-border-color: #{$border-color};
+  --el-button-text-color: #{$text-color};
+  --el-button-hover-bg-color: #{$bg-dark};
+  --el-button-hover-border-color: #{$primary-color};
+  --el-button-hover-text-color: #{$primary-color};
+  --el-button-active-bg-color: #{$bg-dark};
+  --el-button-active-border-color: #{$primary-color};
+}
+
+// info按钮样式（角色标签等）
+.el-button--info {
+  --el-button-bg-color: #{$text-light};
+  --el-button-border-color: #{$text-light};
+  --el-button-hover-bg-color: #{$primary-color};
+  --el-button-hover-border-color: #{$primary-color};
+  --el-button-active-bg-color: #{$text-dark};
+  --el-button-active-border-color: #{$text-dark};
+}
+
+// success按钮样式
+.el-button--success {
+  --el-button-bg-color: #{$success-color};
+  --el-button-border-color: #{$success-color};
+  --el-button-hover-bg-color: darken($success-color, 10%);
+  --el-button-hover-border-color: darken($success-color, 10%);
+}
+
+// warning按钮样式
+.el-button--warning {
+  --el-button-bg-color: #{$warning-color};
+  --el-button-border-color: #{$warning-color};
+  --el-button-hover-bg-color: darken($warning-color, 10%);
+  --el-button-hover-border-color: darken($warning-color, 10%);
+}
+
+// danger按钮样式
+.el-button--danger {
+  --el-button-bg-color: #{$danger-color};
+  --el-button-border-color: #{$danger-color};
+  --el-button-hover-bg-color: darken($danger-color, 10%);
+  --el-button-hover-border-color: darken($danger-color, 10%);
+}
+
+// Tag标签样式
+.el-tag--info {
+  --el-tag-bg-color: #{$bg-dark};
+  --el-tag-border-color: #{$border-color};
+  --el-tag-text-color: #{$text-color};
+}
+
+.el-tag--success {
+  --el-tag-bg-color: rgba($success-color, 0.1);
+  --el-tag-border-color: rgba($success-color, 0.3);
+  --el-tag-text-color: #{$success-color};
+}
+
+.el-tag--danger {
+  --el-tag-bg-color: rgba($danger-color, 0.1);
+  --el-tag-border-color: rgba($danger-color, 0.3);
+  --el-tag-text-color: #{$danger-color};
+}
+
+// 分页按钮样式
+.el-pagination {
+  --el-pagination-button-bg-color: #{$bg-color};
+  --el-pagination-hover-color: #{$primary-color};
+  --el-pagination-bg-color: #{$bg-color};
+  
+  .el-pager li {
+    background-color: $bg-color !important;
+    
+    &:hover {
+      color: $primary-color !important;
+    }
+    
+    &.is-active {
+      background-color: $primary-color !important;
+      color: $bg-light !important;
+    }
+  }
+  
+  .btn-prev, .btn-next {
+    background-color: $bg-color !important;
+  }
+  
+  button:disabled {
+    background-color: $bg-color !important;
+  }
+}
+
+// Switch 开关样式
+.el-switch {
+  --el-switch-on-color: #{$primary-color};
+  --el-switch-off-color: #{$border-color};
+  
+  &.is-checked {
+    .el-switch__core {
+      background-color: $primary-color !important;
+      border-color: $primary-color !important;
+    }
+  }
+}
+
+// Select下拉框样式
+.el-select-dropdown {
+  background-color: $bg-light;
+  border-color: $border-color;
+  
+  .el-select-dropdown__item {
+    &.is-hovering {
+      background-color: $bg-color;
+    }
+    
+    &.is-selected {
+      color: $primary-color;
+      background-color: rgba($primary-color, 0.1);
+    }
+  }
+}
+
+.el-input__wrapper {
+  background-color: $bg-light;
+  box-shadow: 0 0 0 1px $border-color inset;
+  
+  &:hover {
+    box-shadow: 0 0 0 1px $primary-color inset;
+  }
+  
+  &.is-focus {
+    box-shadow: 0 0 0 1px $primary-color inset;
+  }
+}
+
+.el-menu {
+  background-color: transparent;
+  border: none;
+}
+
+.el-card {
+  background-color: $bg-light;
+  border: 1px solid $border-color;
+  border-radius: $border-radius;
+  box-shadow: $box-shadow;
+}
+
+.el-tag {
+  border-radius: 4px;
+}
+
+.el-dialog {
+  border-radius: $border-radius-lg;
+  
+  .el-dialog__header {
+    border-bottom: 1px solid $border-color;
+    padding-bottom: 15px;
+  }
+}
+
+.el-table {
+  --el-table-bg-color: #{$bg-light};
+  --el-table-header-bg-color: #{$bg-dark};
+  --el-table-tr-bg-color: #{$bg-light};
+  --el-table-row-hover-bg-color: #{$bg-color};
+  --el-table-border-color: #{$border-color};
+}
+
+// 管理后台表格斑马纹样式
+.el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell {
+  background: $bg-color;
+}
+
+// 管理后台弹窗和表单背景色
+.el-dialog {
+  background-color: $bg-light;
+  
+  .el-dialog__body {
+    background-color: $bg-light;
+  }
+}
+
+.el-form-item__content {
+  .el-input__wrapper,
+  .el-textarea__inner {
+    background-color: $bg-color;
+  }
+}
+
+.el-select__wrapper {
+  background-color: $bg-color;
+}
+
+.el-input-number {
+  .el-input__wrapper {
+    background-color: $bg-color;
+  }
+}
+
+// 分页居中
+.pagination-center {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+// 通用容器
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+// 页面标题
+.page-title {
+  font-family: $font-art;
+  font-size: 28px;
+  color: $text-dark;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+// 卡片悬浮效果
+.hover-card {
+  transition: transform 0.3s, box-shadow 0.3s;
+  
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: $box-shadow-lg;
+  }
+}
+
+// 诗词内容样式
+.poetry-content {
+  font-family: $font-art;
+  font-size: 20px;
+  line-height: 2;
+  text-align: center;
+  white-space: pre-line;
+}
+
+// 空状态
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: $text-light;
+  
+  .empty-icon {
+    font-size: 64px;
+    margin-bottom: 20px;
+  }
+}

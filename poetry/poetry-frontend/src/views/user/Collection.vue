@@ -1,0 +1,385 @@
+<template>
+  <div class="collection-page">
+    <div class="container">
+      <h1 class="page-title art-text">我的收藏</h1>
+      
+      <div class="collection-content">
+        <!-- 收藏夹列表 -->
+        <div class="folder-sidebar">
+          <div class="folder-header">
+            <h3>收藏夹</h3>
+            <el-button type="primary" size="small" @click="showFolderDialog()">
+              <SvgIcon name="add" size="14px" />
+            </el-button>
+          </div>
+          
+          <div class="folder-list">
+            <div 
+              class="folder-item" 
+              :class="{ active: !currentFolderId }"
+              @click="currentFolderId = null"
+            >
+              <SvgIcon name="folder" size="18px" />
+              <span>全部收藏</span>
+            </div>
+            <div 
+              v-for="folder in folderList" 
+              :key="folder.id"
+              class="folder-item"
+              :class="{ active: currentFolderId === folder.id }"
+              @click="currentFolderId = folder.id"
+            >
+              <SvgIcon name="folder" size="18px" />
+              <span>{{ folder.name }}</span>
+              <span class="folder-count">{{ folder.collectionCount || 0 }}</span>
+              <div class="folder-actions" @click.stop>
+                <el-button size="small" link @click="showFolderDialog(folder)">
+                  <SvgIcon name="edit" size="14px" />
+                </el-button>
+                <el-button size="small" link type="danger" @click="handleDeleteFolder(folder.id)">
+                  <SvgIcon name="delete" size="14px" />
+                </el-button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- 收藏列表 -->
+        <div class="collection-main">
+          <div class="collection-list" v-loading="loading">
+            <div 
+              v-for="item in collectionList" 
+              :key="item.id" 
+              class="collection-item hover-card"
+            >
+              <div class="item-content" @click="router.push(`/poetry/${item.poetryId}`)">
+                <h3 class="item-title art-text">{{ item.poetryTitle }}</h3>
+                <p class="item-author">{{ item.dynastyName }} · {{ item.authorName }}</p>
+                <p class="item-excerpt art-text">{{ getExcerpt(item.poetryContent) }}</p>
+              </div>
+              <div class="item-actions">
+                <span class="item-time">{{ formatTime(item.createTime) }}</span>
+                <el-button size="small" type="danger" plain @click="handleRemove(item.poetryId)">
+                  <SvgIcon name="delete" size="14px" />
+                  <span>取消收藏</span>
+                </el-button>
+              </div>
+            </div>
+            
+            <div v-if="!loading && collectionList.length === 0" class="empty-state">
+              <SvgIcon name="collect" size="64px" class="empty-icon" />
+              <p>暂无收藏</p>
+            </div>
+          </div>
+          
+          <div class="pagination-center" v-if="total > 0">
+            <el-pagination
+              v-model:current-page="pagination.page"
+              v-model:page-size="pagination.size"
+              :total="total"
+              :page-sizes="[10, 20, 30]"
+              layout="total, sizes, prev, pager, next"
+              background
+              @change="loadCollections"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 收藏夹弹窗 -->
+    <el-dialog v-model="folderDialogVisible" :title="folderForm.id ? '编辑收藏夹' : '新建收藏夹'" width="400px">
+      <el-form ref="folderFormRef" :model="folderForm" :rules="folderRules" label-width="80px">
+        <el-form-item label="名称" prop="name">
+          <el-input v-model="folderForm.name" placeholder="请输入收藏夹名称" />
+        </el-form-item>
+        <el-form-item label="描述">
+          <el-input v-model="folderForm.description" type="textarea" placeholder="请输入描述" />
+        </el-form-item>
+        <el-form-item label="公开">
+          <el-switch v-model="folderForm.isPublic" :active-value="1" :inactive-value="0" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="folderDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSaveFolder" :loading="folderLoading">确定</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { getCollectionList, removeCollection, getFolderList, addFolder, updateFolder, deleteFolder } from '@/api/collection'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { timeAgo } from '@/utils/format'
+import SvgIcon from '@/components/icons/SvgIcon.vue'
+
+const router = useRouter()
+
+const loading = ref(false)
+const collectionList = ref([])
+const folderList = ref([])
+const total = ref(0)
+const currentFolderId = ref(null)
+
+const pagination = reactive({
+  page: 1,
+  size: 10
+})
+
+const folderDialogVisible = ref(false)
+const folderFormRef = ref()
+const folderLoading = ref(false)
+const folderForm = reactive({
+  id: null,
+  name: '',
+  description: '',
+  isPublic: 0
+})
+
+const folderRules = {
+  name: [{ required: true, message: '请输入收藏夹名称', trigger: 'blur' }]
+}
+
+const formatTime = (time) => timeAgo(time)
+
+const getExcerpt = (content, maxLen = 50) => {
+  if (!content) return ''
+  const text = content.replace(/\n/g, '，')
+  return text.length > maxLen ? text.slice(0, maxLen) + '...' : text
+}
+
+const loadFolders = async () => {
+  try {
+    const res = await getFolderList()
+    folderList.value = res.data || []
+  } catch (e) {
+    console.error(e)
+  }
+}
+
+const loadCollections = async () => {
+  loading.value = true
+  try {
+    const res = await getCollectionList({
+      page: pagination.page,
+      size: pagination.size,
+      folderId: currentFolderId.value
+    })
+    collectionList.value = res.data?.records || []
+    total.value = res.data?.total || 0
+  } catch (e) {
+    console.error(e)
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleRemove = async (poetryId) => {
+  try {
+    await ElMessageBox.confirm('确定取消收藏吗？', '提示', { type: 'warning' })
+    await removeCollection(poetryId)
+    ElMessage.success('已取消收藏')
+    loadCollections()
+    loadFolders()
+  } catch (e) {
+    if (e !== 'cancel') console.error(e)
+  }
+}
+
+const showFolderDialog = (folder = null) => {
+  if (folder) {
+    folderForm.id = folder.id
+    folderForm.name = folder.name
+    folderForm.description = folder.description || ''
+    folderForm.isPublic = folder.isPublic || 0
+  } else {
+    folderForm.id = null
+    folderForm.name = ''
+    folderForm.description = ''
+    folderForm.isPublic = 0
+  }
+  folderDialogVisible.value = true
+}
+
+const handleSaveFolder = async () => {
+  const valid = await folderFormRef.value.validate().catch(() => false)
+  if (!valid) return
+  
+  folderLoading.value = true
+  try {
+    if (folderForm.id) {
+      await updateFolder(folderForm)
+      ElMessage.success('更新成功')
+    } else {
+      await addFolder(folderForm)
+      ElMessage.success('创建成功')
+    }
+    folderDialogVisible.value = false
+    loadFolders()
+  } catch (e) {
+    console.error(e)
+  } finally {
+    folderLoading.value = false
+  }
+}
+
+const handleDeleteFolder = async (id) => {
+  try {
+    await ElMessageBox.confirm('删除收藏夹后，其中的收藏将移至默认收藏夹', '提示', { type: 'warning' })
+    await deleteFolder(id)
+    ElMessage.success('删除成功')
+    if (currentFolderId.value === id) {
+      currentFolderId.value = null
+    }
+    loadFolders()
+    loadCollections()
+  } catch (e) {
+    if (e !== 'cancel') console.error(e)
+  }
+}
+
+watch(currentFolderId, () => {
+  pagination.page = 1
+  loadCollections()
+})
+
+onMounted(() => {
+  loadFolders()
+  loadCollections()
+})
+</script>
+
+<style lang="scss" scoped>
+@import '@/assets/styles/variables.scss';
+
+.collection-page {
+  padding: 20px 0 40px;
+}
+
+.collection-content {
+  display: flex;
+  gap: 30px;
+}
+
+.folder-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: $bg-light;
+  border: 1px solid $border-color;
+  border-radius: $border-radius-lg;
+  padding: 20px;
+  
+  .folder-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    
+    h3 {
+      font-size: 16px;
+      color: $text-dark;
+    }
+  }
+  
+  .folder-list {
+    .folder-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 15px;
+      border-radius: $border-radius;
+      cursor: pointer;
+      transition: all 0.3s;
+      
+      &:hover {
+        background: $bg-color;
+        
+        .folder-actions {
+          opacity: 1;
+        }
+      }
+      
+      &.active {
+        background: $primary-color;
+        color: $bg-light;
+      }
+      
+      .folder-count {
+        margin-left: auto;
+        font-size: 12px;
+        color: $text-light;
+      }
+      
+      .folder-actions {
+        opacity: 0;
+        display: flex;
+        gap: 5px;
+        margin-left: auto;
+      }
+    }
+  }
+}
+
+.collection-main {
+  flex: 1;
+  
+  .collection-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    min-height: 300px;
+  }
+  
+  .collection-item {
+    background: $bg-light;
+    border: 1px solid $border-color;
+    border-radius: $border-radius;
+    padding: 20px;
+    
+    .item-content {
+      cursor: pointer;
+      
+      .item-title {
+        font-size: 18px;
+        color: $text-dark;
+        margin-bottom: 8px;
+      }
+      
+      .item-author {
+        font-size: 13px;
+        color: $text-light;
+        margin-bottom: 10px;
+      }
+      
+      .item-excerpt {
+        font-size: 14px;
+        color: $text-color;
+        line-height: 1.8;
+      }
+    }
+    
+    .item-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid $border-color;
+      
+      .item-time {
+        font-size: 12px;
+        color: $text-light;
+      }
+      
+      .el-button {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+    }
+  }
+}
+</style>

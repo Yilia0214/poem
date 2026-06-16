@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.poetry.mapper.StudyRecordMapper">
+
+    <select id="selectStudyRecordPage" resultType="com.poetry.vo.StudyRecordVO">
+        SELECT 
+            sr.id,
+            sr.poetry_id as poetryId,
+            p.title as poetryTitle,
+            a.name as authorName,
+            d.name as dynastyName,
+            sr.study_status as studyStatus,
+            sr.study_count as studyCount,
+            sr.last_study_time as lastStudyTime,
+            sr.create_time as createTime
+        FROM user_study_record sr
+        LEFT JOIN poem_poetry p ON sr.poetry_id = p.id
+        LEFT JOIN poem_author a ON p.author_id = a.id
+        LEFT JOIN poem_dynasty d ON p.dynasty_id = d.id
+        WHERE sr.user_id = #{userId}
+        <if test="studyStatus != null">
+            AND sr.study_status = #{studyStatus}
+        </if>
+        ORDER BY sr.last_study_time DESC
+    </select>
+
+    <select id="selectStudyStatistics" resultType="com.poetry.vo.StudyStatisticsVO">
+        SELECT 
+            COUNT(*) as totalCount,
+            SUM(CASE WHEN study_status = 0 THEN 1 ELSE 0 END) as notStartedCount,
+            SUM(CASE WHEN study_status = 1 THEN 1 ELSE 0 END) as learningCount,
+            SUM(CASE WHEN study_status = 2 THEN 1 ELSE 0 END) as masteredCount,
+            SUM(study_count) as totalStudyCount
+        FROM user_study_record
+        WHERE user_id = #{userId}
+    </select>
+
+</mapper>

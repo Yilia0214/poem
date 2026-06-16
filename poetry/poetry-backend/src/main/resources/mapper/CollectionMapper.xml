@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.poetry.mapper.CollectionMapper">
+
+    <select id="selectCollectionPage" resultType="com.poetry.vo.CollectionVO">
+        SELECT 
+            c.id,
+            c.poetry_id as poetryId,
+            p.title as poetryTitle,
+            a.name as authorName,
+            d.name as dynastyName,
+            p.content,
+            c.folder_id as folderId,
+            f.name as folderName,
+            c.note,
+            c.create_time as createTime
+        FROM user_collection c
+        LEFT JOIN poem_poetry p ON c.poetry_id = p.id
+        LEFT JOIN poem_author a ON p.author_id = a.id
+        LEFT JOIN poem_dynasty d ON p.dynasty_id = d.id
+        LEFT JOIN user_folder f ON c.folder_id = f.id
+        WHERE c.user_id = #{userId}
+        <if test="folderId != null">
+            AND c.folder_id = #{folderId}
+        </if>
+        ORDER BY c.create_time DESC
+    </select>
+
+</mapper>

@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.poetry.mapper.PoetryMapper">
+
+    <select id="selectPoetryPage" resultType="com.poetry.vo.PoetryListVO">
+        SELECT 
+            p.id,
+            p.title,
+            a.name as authorName,
+            d.name as dynastyName,
+            p.content,
+            p.view_count as viewCount,
+            p.like_count as likeCount,
+            p.collect_count as collectCount
+        FROM poem_poetry p
+        LEFT JOIN poem_author a ON p.author_id = a.id
+        LEFT JOIN poem_dynasty d ON p.dynasty_id = d.id
+        WHERE p.status = 1
+        <if test="dynastyId != null">
+            AND p.dynasty_id = #{dynastyId}
+        </if>
+        <if test="categoryId != null">
+            AND p.category_id = #{categoryId}
+        </if>
+        <if test="authorId != null">
+            AND p.author_id = #{authorId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (p.title LIKE CONCAT('%', #{keyword}, '%') 
+                OR p.content LIKE CONCAT('%', #{keyword}, '%')
+                OR a.name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY p.create_time DESC
+    </select>
+
+    <select id="selectAdminPoetryPage" resultType="com.poetry.vo.PoetryListVO">
+        SELECT 
+            p.id,
+            p.title,
+            a.name as authorName,
+            d.name as dynastyName,
+            c.name as categoryName,
+            p.content,
+            p.view_count as viewCount,
+            p.like_count as likeCount,
+            p.collect_count as collectCount,
+            p.status
+        FROM poem_poetry p
+        LEFT JOIN poem_author a ON p.author_id = a.id
+        LEFT JOIN poem_dynasty d ON p.dynasty_id = d.id
+        LEFT JOIN poem_category c ON p.category_id = c.id
+        WHERE 1=1
+        <if test="dynastyId != null">
+            AND p.dynasty_id = #{dynastyId}
+        </if>
+        <if test="categoryId != null">
+            AND p.category_id = #{categoryId}
+        </if>
+        <if test="authorId != null">
+            AND p.author_id = #{authorId}
+        </if>
+        <if test="status != null">
+            AND p.status = #{status}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (p.title LIKE CONCAT('%', #{keyword}, '%') 
+                OR p.content LIKE CONCAT('%', #{keyword}, '%')
+                OR a.name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY p.create_time DESC
+    </select>
+
+    <select id="selectPoetryDetail" resultType="com.poetry.vo.PoetryVO">
+        SELECT 
+            p.id,
+            p.title,
+            p.author_id as authorId,
+            a.name as authorName,
+            p.dynasty_id as dynastyId,
+            d.name as dynastyName,
+            p.category_id as categoryId,
+            c.name as categoryName,
+            p.content,
+            p.translation,
+            p.annotation,
+            p.appreciation,
+            p.background,
+            p.audio_url as audioUrl,
+            p.view_count as viewCount,
+            p.like_count as likeCount,
+            p.collect_count as collectCount,
+            p.status,
+            p.create_time as createTime
+        FROM poem_poetry p
+        LEFT JOIN poem_author a ON p.author_id = a.id
+        LEFT JOIN poem_dynasty d ON p.dynasty_id = d.id
+        LEFT JOIN poem_category c ON p.category_id = c.id
+        WHERE p.id = #{id}
+    </select>
+
+    <select id="selectRandomPoetry" resultType="com.poetry.vo.PoetryListVO">
+        SELECT 
+            p.id,
+            p.title,
+            a.name as authorName,
+            d.name as dynastyName,
+            p.content,
+            p.view_count as viewCount,
+            p.like_count as likeCount,
+            p.collect_count as collectCount
+        FROM poem_poetry p
+        LEFT JOIN poem_author a ON p.author_id = a.id
+        LEFT JOIN poem_dynasty d ON p.dynasty_id = d.id
+        WHERE p.status = 1
+        ORDER BY RAND()
+        LIMIT #{count}
+    </select>
+
+    <select id="selectHotPoetry" resultType="com.poetry.vo.PoetryListVO">
+        SELECT 
+            p.id,
+            p.title,
+            a.name as authorName,
+            d.name as dynastyName,
+            p.content,
+            p.view_count as viewCount,
+            p.like_count as likeCount,
+            p.collect_count as collectCount
+        FROM poem_poetry p
+        LEFT JOIN poem_author a ON p.author_id = a.id
+        LEFT JOIN poem_dynasty d ON p.dynasty_id = d.id
+        WHERE p.status = 1
+        ORDER BY p.view_count DESC
+        LIMIT #{count}
+    </select>
+
+</mapper>
