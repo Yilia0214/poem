@@ -20,6 +20,16 @@
       </div>
     </section>
     
+    <!-- 林亭雅集入口 -->
+    <div class="ancient-entry-card" @click="$router.push('/battle')">
+      <div class="card-content">
+        <h2 class="title">【林亭雅集】</h2>
+        <p class="desc">曲水流觞，诗酒趁年华。来与历代文人一决高下。</p>
+        <button class="enter-btn">入席对弈 ➔</button>
+      </div>
+      <div class="card-bg"></div>
+    </div>
+    
     <!-- 热门诗词 -->
     <section class="section">
       <div class="container">
@@ -444,6 +454,75 @@ onMounted(async () => {
   .dynasty-year {
     font-size: 12px;
     color: $text-light;
+  }
+}
+
+/* 首页古风入口卡片样式 */
+.ancient-entry-card {
+  position: relative;
+  width: 100%;
+  max-width: 800px;
+  margin: 30px auto;
+  padding: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f4ecd8 0%, #e6d7b8 100%);
+  box-shadow: 0 10px 30px rgba(139, 115, 85, 0.2);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s;
+  border: 1px solid #d4c4a8;
+
+  &:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 15px 40px rgba(139, 115, 85, 0.3);
+    
+    .enter-btn {
+      background-color: #5e4b3c;
+      padding-right: 35px;
+    }
+  }
+
+  .card-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    font-family: "STKaiti", "KaiTi", serif;
+
+    .title {
+      font-size: 32px;
+      color: #2c2c2c;
+      margin-bottom: 15px;
+      letter-spacing: 4px;
+    }
+
+    .desc {
+      font-size: 18px;
+      color: #5e4b3c;
+      margin-bottom: 25px;
+    }
+
+    .enter-btn {
+      background-color: #8b7355;
+      color: #f4ecd8;
+      border: none;
+      padding: 12px 30px;
+      font-size: 18px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.3s;
+    }
+  }
+
+  .card-bg {
+    position: absolute;
+    top: 0;
+    right: -20%;
+    width: 60%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(139,115,85,0.1) 0%, rgba(255,255,255,0) 70%);
+    z-index: 1;
+    pointer-events: none;
   }
 }
 
