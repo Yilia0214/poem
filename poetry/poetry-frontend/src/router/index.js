@@ -83,6 +83,11 @@ const routes = [
     component: () => import('@/views/user/Register.vue')
   },
   {
+    path: '/battle',
+    name: 'AncientBattle',
+    component: () => import('@/views/game/AncientBattle.vue')
+  },
+  {
     path: '/admin',
     component: () => import('@/views/admin/Layout.vue'),
     meta: { requiresAuth: true, requiresAdmin: true },

@@ -30,6 +30,10 @@
           <SvgIcon name="ai" size="18px" />
           <span>AI助手</span>
         </router-link>
+        <router-link to="/battle" class="nav-item" :class="{ active: route.path === '/battle' }">
+          <SvgIcon name="game" size="18px" />
+          <span>林亭雅集</span>
+        </router-link>
       </nav>
       
       <div class="header-right">
