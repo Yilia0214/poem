@@ -1,19 +1,27 @@
-import request from './index'
+import request from './index.js'
 
-/**
- * 提交诗句进行古风对决
- * @param {string} playerInput 玩家输入的诗句
- * @param {string} keyword 本轮飞花令的关键字
- * @returns {Promise} 返回包含 success 和 message 的结果
- */
-export function submitBattlePoem(playerInput, keyword = '月') {
+// 1. 提交对诗
+export function submitBattlePoem(playerInput, keyword) {
     return request({
-        url: '/battle/submit',
+        url: '/battle/submit', // 👈 去掉了前面的 /api
         method: 'post',
-        // 因为你在后端 Controller 中使用的是 @RequestParam，所以这里用 params 传参
-        params: {
-            playerInput,
-            keyword
-        }
+        params: { playerInput, keyword }
+    })
+}
+
+// 2. 游戏结束：保存真实战绩落库
+export function saveBattleRecord(score, maxCombo) {
+    return request({
+        url: '/battle/saveRecord', // 👈 去掉了前面的 /api
+        method: 'post',
+        params: { score, maxCombo }
+    })
+}
+
+// 3. 打开看板：获取数据库真实的统计数据
+export function getBattleStats() {
+    return request({
+        url: '/battle/stats', // 👈 去掉了前面的 /api
+        method: 'get'
     })
 }

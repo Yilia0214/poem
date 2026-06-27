@@ -11,5 +11,5 @@ public interface BattleService {
      * @param keyword     本轮飞花令的关键字（如“月”）
      * @return 返回对决结果和AI的回应
      */
-    Map<String, Object> playBattle(String playerInput, String keyword);
+    Map<String, Object> playBattle(String playerInput, String keyword,String npcName);
 }
