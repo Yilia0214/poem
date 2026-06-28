@@ -34,3 +34,13 @@ export function updateFolder(data) {
 export function deleteFolder(id) {
   return request.delete(`/collection/folder/delete/${id}`)
 }
+
+// 批量取消收藏
+export function batchRemoveCollections(data) {
+  return request.post('/collection/batch/remove', data)
+}
+
+// 批量移动收藏
+export function batchMoveCollections(data) {
+  return request.post('/collection/batch/move', data)
+}

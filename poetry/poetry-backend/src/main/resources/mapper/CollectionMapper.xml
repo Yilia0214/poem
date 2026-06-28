@@ -26,4 +26,12 @@
         ORDER BY c.create_time DESC
     </select>
 
+    <delete id="deleteBatchByIds">
+        DELETE FROM user_collection
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
 </mapper>

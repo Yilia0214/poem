@@ -2,6 +2,7 @@ package com.poetry.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.poetry.common.Result;
+import com.poetry.dto.BatchCollectionDTO;
 import com.poetry.dto.CollectionDTO;
 import com.poetry.dto.FolderDTO;
 import com.poetry.entity.Folder;
@@ -71,5 +72,19 @@ public class CollectionController {
         Long userId = SecurityUtils.getUserId();
         collectionService.deleteFolder(userId, id);
         return Result.success("删除成功", null);
+    }
+
+    @PostMapping("/batch/remove")
+    public Result<Void> batchRemoveCollections(@Valid @RequestBody BatchCollectionDTO dto) {
+        Long userId = SecurityUtils.getUserId();
+        collectionService.batchRemoveCollections(userId, dto.getCollectionIds());
+        return Result.success("批量取消收藏成功", null);
+    }
+
+    @PostMapping("/batch/move")
+    public Result<Void> batchMoveCollections(@Valid @RequestBody BatchCollectionDTO dto) {
+        Long userId = SecurityUtils.getUserId();
+        collectionService.batchMoveCollections(userId, dto.getCollectionIds(), dto.getFolderId());
+        return Result.success("批量移动成功", null);
     }
 }

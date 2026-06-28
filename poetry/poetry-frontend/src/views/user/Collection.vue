@@ -46,32 +46,54 @@
         
         <!-- 收藏列表 -->
         <div class="collection-main">
-          <div class="collection-list" v-loading="loading">
-            <div 
-              v-for="item in collectionList" 
-              :key="item.id" 
-              class="collection-item hover-card"
+          <div class="collection-toolbar">
+            <span class="toolbar-count">共 {{ total }} 首</span>
+            <el-button
+              size="small"
+              :type="batchMode ? 'warning' : 'default'"
+              @click="toggleBatchMode"
             >
-              <div class="item-content" @click="router.push(`/poetry/${item.poetryId}`)">
-                <h3 class="item-title art-text">{{ item.poetryTitle }}</h3>
-                <p class="item-author">{{ item.dynastyName }} · {{ item.authorName }}</p>
-                <p class="item-excerpt art-text">{{ getExcerpt(item.poetryContent) }}</p>
+              <SvgIcon name="edit" size="14px" />
+              <span>{{ batchMode ? '退出批量' : '批量管理' }}</span>
+            </el-button>
+          </div>
+
+          <div class="collection-list" v-loading="loading">
+            <div
+              v-for="item in collectionList"
+              :key="item.id"
+              class="collection-item hover-card"
+              :class="{ 'is-selected': selectedIds.includes(item.id) }"
+            >
+              <div
+                v-if="batchMode"
+                class="item-checkbox"
+                @click="toggleSelect(item.id)"
+              >
+                <el-checkbox :model-value="selectedIds.includes(item.id)" @click.stop="toggleSelect(item.id)" />
               </div>
-              <div class="item-actions">
-                <span class="item-time">{{ formatTime(item.createTime) }}</span>
-                <el-button size="small" type="danger" plain @click="handleRemove(item.poetryId)">
-                  <SvgIcon name="delete" size="14px" />
-                  <span>取消收藏</span>
-                </el-button>
+              <div class="item-body">
+                <div class="item-content" @click="batchMode ? toggleSelect(item.id) : router.push(`/poetry/${item.poetryId}`)">
+                  <h3 class="item-title art-text">{{ item.poetryTitle }}</h3>
+                  <p class="item-author">{{ item.dynastyName }} · {{ item.authorName }}</p>
+                  <p class="item-excerpt art-text">{{ getExcerpt(item.poetryContent) }}</p>
+                </div>
+                <div class="item-actions" v-if="!batchMode">
+                  <span class="item-time">{{ formatTime(item.createTime) }}</span>
+                  <el-button size="small" type="danger" plain @click="handleRemove(item.poetryId)">
+                    <SvgIcon name="delete" size="14px" />
+                    <span>取消收藏</span>
+                  </el-button>
+                </div>
               </div>
             </div>
-            
+
             <div v-if="!loading && collectionList.length === 0" class="empty-state">
               <SvgIcon name="collect" size="64px" class="empty-icon" />
               <p>暂无收藏</p>
             </div>
           </div>
-          
+
           <div class="pagination-center" v-if="total > 0">
             <el-pagination
               v-model:current-page="pagination.page"
@@ -83,6 +105,48 @@
               @change="loadCollections"
             />
           </div>
+
+          <!-- 批量操作栏 -->
+          <transition name="slide-up">
+            <div v-if="batchMode" class="batch-bar">
+              <div class="batch-left">
+                <el-checkbox
+                  :model-value="isAllSelected"
+                  @change="toggleSelectAll"
+                >全选</el-checkbox>
+                <span class="batch-count">已选 {{ selectedIds.length }} 项</span>
+              </div>
+              <div class="batch-right">
+                <el-select
+                  v-model="targetFolderId"
+                  placeholder="移至收藏夹"
+                  size="small"
+                  clearable
+                  style="width: 160px"
+                >
+                  <el-option
+                    v-for="f in folderList"
+                    :key="f.id"
+                    :label="f.name"
+                    :value="f.id"
+                  />
+                </el-select>
+                <el-button
+                  size="small"
+                  type="primary"
+                  :disabled="!selectedIds.length"
+                  @click="handleBatchMove"
+                >移动</el-button>
+                <el-button
+                  size="small"
+                  type="danger"
+                  :disabled="!selectedIds.length"
+                  @click="handleBatchRemove"
+                >批量删除</el-button>
+                <el-button size="small" @click="toggleBatchMode">取消</el-button>
+              </div>
+            </div>
+          </transition>
         </div>
       </div>
     </div>
@@ -109,9 +173,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { getCollectionList, removeCollection, getFolderList, addFolder, updateFolder, deleteFolder } from '@/api/collection'
+import { getCollectionList, removeCollection, getFolderList, addFolder, updateFolder, deleteFolder, batchRemoveCollections, batchMoveCollections } from '@/api/collection'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { timeAgo } from '@/utils/format'
 import SvgIcon from '@/components/icons/SvgIcon.vue'
@@ -123,6 +187,71 @@ const collectionList = ref([])
 const folderList = ref([])
 const total = ref(0)
 const currentFolderId = ref(null)
+
+// 批量管理
+const batchMode = ref(false)
+const selectedIds = ref([])
+const targetFolderId = ref(null)
+
+const isAllSelected = computed(() => {
+  return collectionList.value.length > 0 && selectedIds.value.length === collectionList.value.length
+})
+
+const toggleBatchMode = () => {
+  batchMode.value = !batchMode.value
+  if (!batchMode.value) {
+    selectedIds.value = []
+  }
+}
+
+const toggleSelect = (id) => {
+  const idx = selectedIds.value.indexOf(id)
+  if (idx === -1) {
+    selectedIds.value.push(id)
+  } else {
+    selectedIds.value.splice(idx, 1)
+  }
+}
+
+const toggleSelectAll = () => {
+  if (isAllSelected.value) {
+    selectedIds.value = []
+  } else {
+    selectedIds.value = collectionList.value.map(item => item.id)
+  }
+}
+
+const handleBatchRemove = async () => {
+  if (!selectedIds.value.length) return
+  try {
+    await ElMessageBox.confirm(`确定取消收藏选中的 ${selectedIds.value.length} 首诗词吗？`, '批量取消收藏', { type: 'warning' })
+    await batchRemoveCollections({ collectionIds: selectedIds.value })
+    ElMessage.success('批量取消收藏成功')
+    selectedIds.value = []
+    loadCollections()
+    loadFolders()
+  } catch (e) {
+    if (e !== 'cancel') console.error(e)
+  }
+}
+
+const handleBatchMove = async () => {
+  if (!selectedIds.value.length) return
+  if (targetFolderId.value === null) {
+    ElMessage.warning('请选择目标收藏夹')
+    return
+  }
+  try {
+    await batchMoveCollections({ collectionIds: selectedIds.value, folderId: targetFolderId.value })
+    ElMessage.success('批量移动成功')
+    selectedIds.value = []
+    targetFolderId.value = null
+    loadCollections()
+    loadFolders()
+  } catch (e) {
+    console.error(e)
+  }
+}
 
 const pagination = reactive({
   page: 1,
@@ -325,42 +454,75 @@ onMounted(() => {
 
 .collection-main {
   flex: 1;
-  
+  position: relative;
+
+  .collection-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+
+    .toolbar-count {
+      font-size: 14px;
+      color: $text-light;
+    }
+  }
+
   .collection-list {
     display: flex;
     flex-direction: column;
     gap: 15px;
     min-height: 300px;
   }
-  
+
   .collection-item {
     background: $bg-light;
     border: 1px solid $border-color;
     border-radius: $border-radius;
     padding: 20px;
-    
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+
+    &.is-selected {
+      border-color: $primary-color;
+      box-shadow: 0 0 0 1px rgba($primary-color, 0.2);
+    }
+
+    .item-checkbox {
+      padding-top: 4px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .item-body {
+      flex: 1;
+      min-width: 0;
+    }
+
     .item-content {
       cursor: pointer;
-      
+
       .item-title {
         font-size: 18px;
         color: $text-dark;
         margin-bottom: 8px;
       }
-      
+
       .item-author {
         font-size: 13px;
         color: $text-light;
         margin-bottom: 10px;
       }
-      
+
       .item-excerpt {
         font-size: 14px;
         color: $text-color;
         line-height: 1.8;
       }
     }
-    
+
     .item-actions {
       display: flex;
       justify-content: space-between;
@@ -368,12 +530,12 @@ onMounted(() => {
       margin-top: 15px;
       padding-top: 15px;
       border-top: 1px solid $border-color;
-      
+
       .item-time {
         font-size: 12px;
         color: $text-light;
       }
-      
+
       .el-button {
         display: flex;
         align-items: center;
@@ -381,5 +543,50 @@ onMounted(() => {
       }
     }
   }
+
+  .batch-bar {
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    background: $bg-light;
+    border: 1px solid $border-color;
+    border-radius: $border-radius;
+    box-shadow: $box-shadow-lg;
+    margin-top: 20px;
+    z-index: 10;
+
+    .batch-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+
+      .batch-count {
+        font-size: 13px;
+        color: $text-light;
+      }
+    }
+
+    .batch-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+  }
+}
+
+.slide-up-enter-active,
+.slide-up-leave-active {
+  transition: all 0.25s ease;
+}
+
+.slide-up-enter-from,
+.slide-up-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
 }
 </style>
