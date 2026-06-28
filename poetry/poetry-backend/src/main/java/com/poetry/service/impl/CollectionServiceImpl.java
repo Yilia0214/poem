@@ -153,4 +153,66 @@ public class CollectionServiceImpl implements CollectionService {
             .eq(Collection::getUserId, userId)
             .eq(Collection::getPoetryId, poetryId)) > 0;
     }
+
+    @Override
+    @Transactional
+    public void batchRemoveCollections(Long userId, List<Long> collectionIds) {
+        List<Collection> collections = collectionMapper.selectList(new LambdaQueryWrapper<Collection>()
+            .eq(Collection::getUserId, userId)
+            .in(Collection::getId, collectionIds));
+
+        for (Collection collection : collections) {
+            collectionMapper.deleteById(collection.getId());
+
+            // 更新诗词收藏数
+            Poetry poetry = poetryMapper.selectById(collection.getPoetryId());
+            if (poetry != null) {
+                poetry.setCollectCount(Math.max(0, poetry.getCollectCount() - 1));
+                poetryMapper.updateById(poetry);
+            }
+
+            // 更新收藏夹数量
+            if (collection.getFolderId() != null && collection.getFolderId() > 0) {
+                Folder folder = folderMapper.selectById(collection.getFolderId());
+                if (folder != null) {
+                    folder.setCollectionCount(Math.max(0, folder.getCollectionCount() - 1));
+                    folderMapper.updateById(folder);
+                }
+            }
+        }
+    }
+
+    @Override
+    @Transactional
+    public void batchMoveCollections(Long userId, List<Long> collectionIds, Long folderId) {
+        List<Collection> collections = collectionMapper.selectList(new LambdaQueryWrapper<Collection>()
+            .eq(Collection::getUserId, userId)
+            .in(Collection::getId, collectionIds));
+
+        for (Collection collection : collections) {
+            Long oldFolderId = collection.getFolderId();
+
+            // 更新旧收藏夹计数
+            if (oldFolderId != null && oldFolderId > 0) {
+                Folder oldFolder = folderMapper.selectById(oldFolderId);
+                if (oldFolder != null) {
+                    oldFolder.setCollectionCount(Math.max(0, oldFolder.getCollectionCount() - 1));
+                    folderMapper.updateById(oldFolder);
+                }
+            }
+
+            // 移动到新收藏夹
+            collection.setFolderId(folderId != null ? folderId : 0L);
+            collectionMapper.updateById(collection);
+
+            // 更新新收藏夹计数
+            if (folderId != null && folderId > 0) {
+                Folder newFolder = folderMapper.selectById(folderId);
+                if (newFolder != null) {
+                    newFolder.setCollectionCount(newFolder.getCollectionCount() + 1);
+                    folderMapper.updateById(newFolder);
+                }
+            }
+        }
+    }
 }

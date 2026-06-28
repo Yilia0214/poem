@@ -8,10 +8,14 @@ import com.poetry.vo.CollectionVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 @Mapper
 public interface CollectionMapper extends BaseMapper<Collection> {
-    
-    IPage<CollectionVO> selectCollectionPage(Page<CollectionVO> page, 
-        @Param("userId") Long userId, 
+
+    IPage<CollectionVO> selectCollectionPage(Page<CollectionVO> page,
+        @Param("userId") Long userId,
         @Param("folderId") Long folderId);
+
+    int deleteBatchByIds(@Param("ids") List<Long> ids);
 }
